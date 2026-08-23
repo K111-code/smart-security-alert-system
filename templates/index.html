@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Security & Motion Alert System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>🛡️ Smart Security &amp; Motion Alert System</h1>
+    <p class="subtitle">Simulated PIR + door/window contact sensors across {{ zones|length }} zones &middot; IoT software simulation</p>
+  </header>
+
+  <section class="controls">
+    <button id="armBtn">Disarm System</button>
+    <label>Sensitivity:
+      <select id="sensitivitySelect">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+    </label>
+    <span id="statusBadge" class="badge armed">ARMED</span>
+    <button id="resetBtn" class="danger">Clear Log</button>
+  </section>
+
+  <section class="stats-grid">
+    <div class="stat-card"><span id="statTotal">0</span><label>Total Events</label></div>
+    <div class="stat-card alert"><span id="statAlerts">0</span><label>Alerts Raised</label></div>
+    <div class="stat-card"><span id="statNotified">0</span><label>Notifications Sent</label></div>
+  </section>
+
+  <section class="zones-section">
+    <h2>Zone Map</h2>
+    <div class="zones-grid" id="zonesGrid"></div>
+  </section>
+
+  <section class="table-section">
+    <h2>Event Log</h2>
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Zone</th><th>Sensor</th><th>Confidence</th><th>Status</th><th>Message</th></tr>
+      </thead>
+      <tbody id="eventsBody"></tbody>
+    </table>
+  </section>
+
+<script>
+const zones = {{ zones|tojson }};
+const zonesGrid = document.getElementById('zonesGrid');
+zones.forEach(z => {
+  const div = document.createElement('div');
+  div.className = 'zone-card';
+  div.id = 'zone-' + z.replace(/\s+/g, '-');
+  div.innerHTML = `<strong>${z}</strong><span class="zone-state">idle</span>`;
+  zonesGrid.appendChild(div);
+});
+
+let armed = true;
+
+async function refresh() {
+  const [evRes, statRes, sysRes] = await Promise.all([
+    fetch('/api/events?limit=25'),
+    fetch('/api/stats'),
+    fetch('/api/system')
+  ]);
+  const events = await evRes.json();
+  const stats = await statRes.json();
+  const sys = await sysRes.json();
+
+  armed = sys.armed;
+  document.getElementById('statusBadge').textContent = armed ? 'ARMED' : 'DISARMED';
+  document.getElementById('statusBadge').className = 'badge ' + (armed ? 'armed' : 'disarmed');
+  document.getElementById('armBtn').textContent = armed ? 'Disarm System' : 'Arm System';
+  document.getElementById('sensitivitySelect').value = sys.sensitivity;
+
+  document.getElementById('statTotal').textContent = stats.total_events;
+  document.getElementById('statAlerts').textContent = stats.total_alerts;
+  document.getElementById('statNotified').textContent = stats.total_notifications;
+
+  document.querySelectorAll('.zone-card').forEach(el => el.classList.remove('flash'));
+  if (events.length > 0) {
+    const latest = events[0];
+    const zoneEl = document.getElementById('zone-' + latest.zone.replace(/\s+/g, '-'));
+    if (zoneEl) {
+      zoneEl.classList.add('flash');
+      zoneEl.querySelector('.zone-state').textContent = latest.is_alert ? 'ALERT' : 'motion';
+    }
+  }
+
+  const tbody = document.getElementById('eventsBody');
+  tbody.innerHTML = '';
+  events.forEach(ev => {
+    const tr = document.createElement('tr');
+    if (ev.is_alert) tr.classList.add('alert-row');
+    tr.innerHTML = `<td>${ev.timestamp}</td><td>${ev.zone}</td><td>${ev.sensor_type}</td><td>${ev.confidence}</td><td>${ev.is_alert ? '🚨 ALERT' : 'logged'}</td><td>${ev.message}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById('armBtn').addEventListener('click', async () => {
+  armed = !armed;
+  await fetch('/api/system', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({armed})
+  });
+  refresh();
+});
+
+document.getElementById('sensitivitySelect').addEventListener('change', async (e) => {
+  await fetch('/api/system', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({sensitivity: e.target.value})
+  });
+});
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  await fetch('/api/reset', { method: 'POST' });
+  refresh();
+});
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

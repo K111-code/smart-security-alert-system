@@ -1,0 +1,105 @@
+:root {
+  --bg: #12100f;
+  --card: #1e1a17;
+  --text: #f5efe9;
+  --muted: #a89b8d;
+  --accent: #d4823a;
+  --danger: #e0245e;
+  --ok: #33c481;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  margin: 0;
+  padding: 24px;
+}
+header h1 { margin: 0 0 4px 0; }
+.subtitle { color: var(--muted); margin-top: 0; }
+
+.controls {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+select {
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid #3a3128;
+  background: #0c0a09;
+  color: var(--text);
+}
+button {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+button.danger { background: var(--danger); }
+button:hover { opacity: 0.9; }
+
+.badge {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+.badge.armed { background: rgba(51, 196, 129, 0.2); color: var(--ok); }
+.badge.disarmed { background: rgba(224, 36, 94, 0.2); color: var(--danger); }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+}
+.stat-card span { display: block; font-size: 28px; font-weight: 700; }
+.stat-card label { color: var(--muted); font-size: 13px; }
+.stat-card.alert span { color: var(--danger); }
+
+.zones-section, .table-section {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 24px;
+}
+
+.zones-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.zone-card {
+  background: #0c0a09;
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+  border: 1px solid #3a3128;
+  transition: background 0.3s;
+}
+.zone-card .zone-state {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.zone-card.flash { background: rgba(212, 130, 58, 0.25); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #3a3128; font-size: 13px; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+.alert-row { background: rgba(224, 36, 94, 0.15); }
